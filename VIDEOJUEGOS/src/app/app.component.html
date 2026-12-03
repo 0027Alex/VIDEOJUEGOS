@@ -1,0 +1,211 @@
+<div class="arcade-page">
+  <header class="hero-bar">
+    <div class="brand-box">
+      <div class="logo-mark">🕹️</div>
+      <div>
+        <h1>PixelCraft Arcade</h1>
+        <p>Tienda de videojuegos · Carrito, clientes y ventas</p>
+      </div>
+    </div>
+
+    <nav class="menu-group">
+      <button type="button" class="tab-btn" [class.active]="seccionActiva() === 'tienda'" (click)="seccionActiva.set('tienda')">
+        Catálogo
+      </button>
+      <button type="button" class="tab-btn" [class.active]="seccionActiva() === 'ventas'" (click)="seccionActiva.set('ventas')">
+        Ventas ({{ ventas().length }})
+      </button>
+      <button type="button" class="tab-btn" [class.active]="seccionActiva() === 'lista'" (click)="seccionActiva.set('lista')">
+        Lista API
+      </button>
+      <button type="button" class="cart-pill-btn" (click)="seccionActiva.set('tienda')">
+        🛒 Carrito ({{ cantidadTotalJuegos() }}) · ${{ totalCarrito() | number:'1.2-2' }}
+      </button>
+      <button type="button" class="ghost-btn" (click)="cargarDatos()">
+        Refrescar
+      </button>
+    </nav>
+  </header>
+
+  @if (mensaje()) {
+    <div class="banner banner-ok">{{ mensaje() }}</div>
+  }
+  @if (error()) {
+    <div class="banner banner-err">{{ error() }}</div>
+  }
+
+  <main class="workspace">
+    @if (seccionActiva() === 'tienda') {
+      <div class="shop-grid">
+        <section class="card-box">
+          <div class="box-head">
+            <h2>Videojuegos Disponibles</h2>
+            <span class="badge-coral">{{ juegos().length }} juegos</span>
+          </div>
+
+          @if (juegos().length === 0) {
+            <div class="empty-box">
+              No hay videojuegos cargados desde <code>/videojuego/juegos</code>.
+            </div>
+          } @else {
+            <div class="catalog-grid">
+              @for (juego of juegos(); track juego.id ?? $index) {
+                <article class="game-tile">
+                  <div class="tile-meta">
+                    <span class="tag-violet">{{ juego.plataforma || 'Edición Estándar' }}</span>
+                    <span class="tag-stock">Stock: {{ juego.stock ?? '—' }}</span>
+                  </div>
+                  <h3>{{ juego.nombre }}</h3>
+                  <div class="tile-bottom">
+                    <span class="price-teal">${{ juego.precio }}</span>
+                    <button type="button" class="btn-coral" (click)="agregarAlCarrito(juego, $index)">
+                      + Agregar
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <aside class="sidebar-stack">
+          <section class="card-box cart-box">
+            <div class="box-head">
+              <h2>Carrito de Compras</h2>
+              @if (carrito().length > 0) {
+                <button type="button" class="link-danger" (click)="vaciarCarrito()">Vaciar</button>
+              }
+            </div>
+
+            @if (carrito().length === 0) {
+              <div class="empty-box">Tu carrito está vacío. Agrega un juego del catálogo.</div>
+            } @else {
+              <div class="cart-items">
+                @for (item of carrito(); track item.juegoId) {
+                  <div class="cart-row">
+                    <div class="cart-info">
+                      <strong>{{ item.nombre }}</strong>
+                      <small>${{ item.precio }} c/u</small>
+                    </div>
+                    <div class="qty-controls">
+                      <button type="button" (click)="cambiarCantidad(item.juegoId, -1)">−</button>
+                      <span>{{ item.cantidad }}</span>
+                      <button type="button" (click)="cambiarCantidad(item.juegoId, 1)">+</button>
+                      <button type="button" class="remove-btn" (click)="quitarDelCarrito(item.juegoId)">✕</button>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <div class="cart-summary">
+                <label class="input-group">
+                  <span>ID del Cliente</span>
+                  <input type="number" min="1" [ngModel]="clienteVentaId()" (ngModelChange)="clienteVentaId.set($event)" name="clienteVentaId" />
+                </label>
+                <div class="total-line">
+                  <span>Total a pagar</span>
+                  <strong>${{ totalCarrito() | number:'1.2-2' }}</strong>
+                </div>
+                <button type="button" class="btn-violet full-w" (click)="finalizarCompra()">
+                  Registrar Compra
+                </button>
+              </div>
+            }
+          </section>
+
+          <section class="card-box">
+            <h2>Registrar Nuevo Cliente</h2>
+            <form (ngSubmit)="guardarCliente()" class="form-col">
+              <label class="input-group">
+                <span>Nombre</span>
+                <input type="text" [(ngModel)]="nuevoCliente.nombre" name="nombre" placeholder="Ej. Sofía" required />
+              </label>
+              <label class="input-group">
+                <span>Apellido</span>
+                <input type="text" [(ngModel)]="nuevoCliente.apellido" name="apellido" placeholder="Ej. Méndez" required />
+              </label>
+              <label class="input-group">
+                <span>Correo</span>
+                <input type="email" [(ngModel)]="nuevoCliente.email" name="email" placeholder="sofia@correo.com" required />
+              </label>
+              <label class="input-group">
+                <span>Teléfono</span>
+                <input type="text" [(ngModel)]="nuevoCliente.telefono" name="telefono" placeholder="7123-4567" required />
+              </label>
+              <button type="submit" class="btn-coral full-w">Guardar Cliente</button>
+            </form>
+          </section>
+
+          <section class="card-box">
+            <h2>Agregar Nuevo Videojuego</h2>
+            <form (ngSubmit)="guardarJuego()" class="form-col">
+              <label class="input-group">
+                <span>Nombre</span>
+                <input type="text" [(ngModel)]="nuevoJuego.nombre" name="juegoNombre" placeholder="Ej. Hollow Knight" required />
+              </label>
+              <label class="input-group">
+                <span>Plataforma</span>
+                <input type="text" [(ngModel)]="nuevoJuego.plataforma" name="juegoPlataforma" placeholder="Ej. Nintendo Switch" required />
+              </label>
+              <label class="input-group">
+                <span>Género</span>
+                <input type="text" [(ngModel)]="nuevoJuego.genero" name="juegoGenero" placeholder="Ej. Metroidvania" required />
+              </label>
+              <label class="input-group">
+                <span>Precio</span>
+                <input type="number" step="0.01" min="0" [(ngModel)]="nuevoJuego.precio" name="juegoPrecio" placeholder="19.99" required />
+              </label>
+              <label class="input-group">
+                <span>Stock</span>
+                <input type="number" min="0" [(ngModel)]="nuevoJuego.stock" name="juegoStock" placeholder="10" required />
+              </label>
+              <button type="submit" class="btn-violet full-w">Publicar Juego</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+    }
+
+    @if (seccionActiva() === 'ventas') {
+  <section class="card-box">
+    <div class="box-head">
+      <h2>Historial de Ventas</h2>
+      <span class="badge-coral">/videojuego/ventas</span>
+    </div>
+    @if (ventas().length === 0) {
+      <div class="empty-box">No hay ventas registradas todavía.</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Cliente</th><th>Juego</th><th>Cantidad</th><th>Total</th><th>Fecha</th></tr>
+          </thead>
+          <tbody>
+            @for (venta of ventas(); track (venta.id ?? venta.id_venta ?? venta.idventa ?? $index); let i = $index) {
+              <tr>
+                <td>{{ venta.id ?? venta.id_venta ?? venta.idventa ?? (i + 1) }}</td>
+                <td>{{ venta.cliente || venta.nombre_cliente || venta.id_gamer || venta.idgamer || venta.clienteId || venta.id_cliente || venta.idcliente || '-' }}</td>
+                <td>{{ venta.juego || venta.nombre_juego || venta.id_juego || venta.idjuego || venta.id_videojuego || venta.juegoId || '-' }}</td>
+                <td>{{ venta.cantidad ?? '-' }}</td>
+                <td>{{ (venta.total ?? venta.precio) !== undefined ? ('$' + (venta.total ?? venta.precio)) : '-' }}</td>
+                <td>{{ venta.fecha || '-' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}
+
+    @if (seccionActiva() === 'lista') {
+      <section class="card-box">
+        <div class="box-head">
+          <h2>Lista General</h2>
+          <span class="badge-coral">/videojuego/lista</span>
+        </div>
+        <pre class="code-preview">{{ listaGeneral() | json }}</pre>
+      </section>
+    }
+  </main>
+</div>

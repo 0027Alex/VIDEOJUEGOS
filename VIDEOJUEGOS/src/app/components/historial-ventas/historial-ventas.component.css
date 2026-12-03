@@ -1,0 +1,5 @@
+.card-ventas { padding: 24px 30px; background: #fff; }
+.encabezado { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.encabezado h2 { font-size: 1.3rem; font-weight: 600; color: #1a1a3a; margin: 0; }
+.badge-endpoint { background: #ffe9ee; color: #e0183c; border: 1px solid #f8c9d3; border-radius: 20px; padding: 6px 14px; font-weight: 600; font-size: .85rem; }
+th { color: #6d28d9; font-weight: 600; }
